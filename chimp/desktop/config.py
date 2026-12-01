@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -299,13 +300,13 @@ def _plugin_shaped(t: str) -> bool:
     return t.isidentifier() and t not in KNOB_ACTIONS
 
 
-def _parse_actions(items, n: int, valid: dict, fallback) -> list[Action]:
+def _parse_actions(items, n: int, valid: dict, fallback, allow_plugins: bool = False) -> list[Action]:
     if not isinstance(items, list):
         return fallback()
     out = []
     for it in items[:n]:
         a = Action.from_dict(it)
-        out.append(a if a.type in valid or _plugin_shaped(a.type) else Action())
+        out.append(a if a.type in valid or (allow_plugins and _plugin_shaped(a.type)) else Action())
     return out + [Action() for _ in range(n - len(out))]
 
 
@@ -316,6 +317,7 @@ class DesktopConfig:
     overlay: bool = True  # Chimp's on-screen overlay of the device while you use it
     overlay_position: str = "bottom"  # bottom | top | bottom-right | top-right
     overlay_over_games: bool = True  # also show it over fullscreen games
+    overlay_exclude_from_capture: bool = True  # hide the overlay from OBS / screen recordings (Plasma 6.6+)
     programs: dict[int, ProgramActions] = field(default_factory=_default_programs)
     devices: dict[str, DeviceConfig] = field(default_factory=dict)
     obs: ObsSettings = field(default_factory=ObsSettings)
@@ -367,6 +369,7 @@ class DesktopConfig:
             "overlay": self.overlay,
             "overlay_position": self.overlay_position,
             "overlay_over_games": self.overlay_over_games,
+            "overlay_exclude_from_capture": self.overlay_exclude_from_capture,
             "programs": {str(s): pa.to_dict() for s, pa in sorted(self.programs.items())},
             "devices": {name: dev.to_dict() for name, dev in sorted(self.devices.items())},
             "obs": {"host": self.obs.host, "port": self.obs.port, "password": self.obs.password},
@@ -387,7 +390,7 @@ class DesktopConfig:
                 if slot in progs and isinstance(val, dict):
                     progs[slot] = ProgramActions(
                         _parse_actions(val.get("knobs"), p.NUM_KNOBS, KNOB_ACTIONS, _none_knobs),
-                        _parse_actions(val.get("pads"), p.NUM_PADS, PAD_ACTIONS, _none_pads),
+                        _parse_actions(val.get("pads"), p.NUM_PADS, PAD_ACTIONS, _none_pads, allow_plugins=True),
                     )
         elif "knobs" in d or "pads" in d:  # version 1: one desktop program
             try:
@@ -396,7 +399,7 @@ class DesktopConfig:
                 slot = 4
             progs[slot] = ProgramActions(
                 _parse_actions(d.get("knobs"), p.NUM_KNOBS, KNOB_ACTIONS, default_knobs),
-                _parse_actions(d.get("pads"), p.NUM_PADS, PAD_ACTIONS, default_pads),
+                _parse_actions(d.get("pads"), p.NUM_PADS, PAD_ACTIONS, default_pads, allow_plugins=True),
             )
         else:
             progs = _default_programs()
@@ -416,6 +419,7 @@ class DesktopConfig:
             if d.get("overlay_position") in OVERLAY_POSITIONS
             else "bottom",
             overlay_over_games=bool(d.get("overlay_over_games", True)),
+            overlay_exclude_from_capture=bool(d.get("overlay_exclude_from_capture", True)),
             programs=progs,
             devices=devices,
             obs=ObsSettings(str(obs.get("host", "localhost")), port, str(obs.get("password", ""))),
@@ -432,14 +436,17 @@ class DesktopConfig:
 
     def save(self, path: Path = CONFIG_PATH) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".json.tmp")
+        tmp = path.with_name(f".{path.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp")
         # owner-only: the OBS websocket password can be in here
-        with contextlib.suppress(FileNotFoundError):
-            tmp.unlink()
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(json.dumps(self.to_dict(), indent=2) + "\n")
-        tmp.replace(path)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(json.dumps(self.to_dict(), indent=2) + "\n")
+            tmp.replace(path)
+        except BaseException:
+            with contextlib.suppress(OSError):
+                tmp.unlink()
+            raise
 
 
 # Highlight colour per action, used by "Light pads to match actions".

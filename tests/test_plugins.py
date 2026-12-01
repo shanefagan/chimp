@@ -119,8 +119,10 @@ def test_a_broken_plugin_is_reported_and_skipped(plugin_dir, capsys):
     runner.press(Action("fail"), "Pad 2")
     err = capsys.readouterr().err
     assert err.count("boom failed to load") == 1 and "RuntimeError: nope" in err
+    assert "chimp_plugin_boom" not in sys.modules
     assert "raises.press failed" in err and "ValueError: bad pad" in err
     assert "plain dict literal" in err and "no press(action, target)" in err
+    assert plugins._colour([True, False, 255]) is None
 
 
 def test_a_package_plugin(plugin_dir):

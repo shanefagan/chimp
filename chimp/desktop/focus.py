@@ -23,7 +23,12 @@ BUS_NAME = "com.performativenonsense.chimp.service"
 SCRIPT_NAME = "chimp-focus"
 SCRIPT_PATH = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "chimp-focus.js"
 
-KWIN_SCRIPT = f"""
+
+def _kwin_script(pid: int, exclude_overlay: bool) -> str:
+    excl = "true" if exclude_overlay else "false"
+    return f"""
+const CHIMP_PID = {int(pid)};
+const EXCLUDE_OVERLAY = {excl};
 function report(w) {{
     if (!w) {{
         callDBus("{BUS_NAME}", "/", "{BUS_NAME}", "activeWindow", "0", "0", "");
@@ -33,7 +38,13 @@ function report(w) {{
              String(w.pid), w.fullScreen ? "1" : "0", String(w.resourceClass || ""));
 }}
 function hook(w) {{
-    if (w && w.fullScreenChanged) {{
+    if (!w) {{
+        return;
+    }}
+    if (w.pid === CHIMP_PID && "excludeFromCapture" in w) {{
+        w.excludeFromCapture = EXCLUDE_OVERLAY;
+    }}
+    if (w.fullScreenChanged) {{
         w.fullScreenChanged.connect(function () {{ if (workspace.activeWindow === w) report(w); }});
     }}
 }}
@@ -42,6 +53,7 @@ workspace.windowAdded.connect(hook);
 workspace.windowActivated.connect(report);
 report(workspace.activeWindow);
 """
+
 
 BPFRAG = ("com.performativenonsense.Bpfrag1", "/com/performativenonsense/Bpfrag1")
 BPFRAG_IFACE = BPFRAG[0]
@@ -89,13 +101,14 @@ class _BpfragListener(QObject):
 class FocusTracker(QObject):
     changed = Signal()
 
-    def __init__(self, parent: QObject | None = None) -> None:
+    def __init__(self, parent: QObject | None = None, exclude_overlay: bool = True) -> None:
         super().__init__(parent)
         self.focused: dict = {"pid": 0, "name": "", "fullscreen": False}
         self.last_fullscreen: dict = {"pid": 0, "name": ""}
         self.bpfrag_game: dict = {"pid": 0, "name": ""}
         self._endpoint = _Endpoint(self)
         self._ok = False
+        self._exclude_overlay = exclude_overlay
         self._bpfrag_listener = _BpfragListener(self)
 
     def start(self) -> None:
@@ -105,6 +118,14 @@ class FocusTracker(QObject):
         ):
             self._ok = self._load_script()
         self._follow_bpfrag()
+
+    def set_exclude_overlay(self, exclude: bool) -> None:
+        """Hide or show Chimp's overlay window in OBS / PipeWire screen captures (Plasma 6.6+)."""
+        if exclude == self._exclude_overlay:
+            return
+        self._exclude_overlay = exclude
+        if self._ok:
+            self._ok = self._load_script()
 
     def stop(self) -> None:
         system.run(
@@ -129,7 +150,7 @@ class FocusTracker(QObject):
 
     def _load_script(self) -> bool:
         try:
-            SCRIPT_PATH.write_text(KWIN_SCRIPT)
+            SCRIPT_PATH.write_text(_kwin_script(os.getpid(), self._exclude_overlay))
         except OSError:
             return False
         base = ["busctl", "--user", "call", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting"]

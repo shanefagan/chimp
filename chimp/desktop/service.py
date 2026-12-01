@@ -66,7 +66,8 @@ class DesktopController(QObject):
         self.obs = ObsClient(self)
         self.obs.stateChanged.connect(self._sync_obs_state)
         self.obs.connectedChanged.connect(lambda ok: log("OBS", "connected" if ok else "disconnected"))
-        self.focus = FocusTracker(self)
+        self.obs.connectedChanged.connect(lambda _ok: self._sync_obs_state())
+        self.focus = FocusTracker(self, exclude_overlay=self.cfg.overlay_exclude_from_capture)
         self.focus.changed.connect(self._on_focus)
         self.overlay = OverlayModel(self, self)  # window created by main() when there's a display
         self.runner = ActionRunner(
@@ -166,6 +167,8 @@ class DesktopController(QObject):
             return
         self.cfg = new
         log("config reloaded")
+        self.focus.set_exclude_overlay(self.cfg.overlay_exclude_from_capture)
+        self.overlay.config_changed()
         self._configure_obs()
         self._preload_sounds()
         self._last_leds = None
@@ -517,6 +520,7 @@ class DesktopController(QObject):
                 changed = True
         if changed:
             self._push_leds()
+            self.overlay.refresh_if_shown()
 
     def _push_leds(self, force: bool = False) -> None:
         if not self.cfg.leds or not self.dev.connected or not self.active:

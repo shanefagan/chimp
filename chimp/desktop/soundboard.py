@@ -311,12 +311,16 @@ class Clips(QObject):
         dec.setAudioFormat(fmt)
         dec.setSource(QUrl.fromLocalFile(key))
         chunks: list[np.ndarray] = []
+        total_samples = 0
         limit = MAX_SECONDS * RATE * 2
 
         def ready() -> None:
+            nonlocal total_samples
             buf = dec.read()
-            chunks.append(np.frombuffer(bytes(buf.constData()), np.float32).copy())
-            if sum(len(c) for c in chunks) >= limit:
+            arr = np.frombuffer(bytes(buf.constData()), np.float32).copy()
+            chunks.append(arr)
+            total_samples += len(arr)
+            if total_samples >= limit:
                 dec.stop()
                 finished()
 
@@ -477,7 +481,13 @@ class Soundboard(QObject):
         if self._dirty:
             self._dirty = False
             self.changed.emit()
-        if not any(o.mixer.voices for o in self._outputs.values()):
+        still_playing = False
+        for o in self._outputs.values():
+            with o.mixer.lock:
+                if o.mixer.voices:
+                    still_playing = True
+                    break
+        if not still_playing:
             self._tick.stop()
 
     def _changed(self) -> None:

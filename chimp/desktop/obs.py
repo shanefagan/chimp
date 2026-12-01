@@ -125,11 +125,16 @@ class ObsClient(QObject):
         was = self._identified
         self._identified = False
         self._callbacks.clear()
+        self._mute_requests.clear()
         # Unknown until we're back (and OBS closing ends its recording): reconnecting asks
         # again, which reports a recording that is still going as started.
         self.recording = False
+        self.streaming = False
+        self.scene = ""
+        self.muted.clear()
         if was:
             self.connectedChanged.emit(False)
+            self.stateChanged.emit()
 
     def _on_message(self, text: str) -> None:
         try:
@@ -160,6 +165,8 @@ class ObsClient(QObject):
                 callback(ok, data)
             if ok:
                 self._on_response(d.get("requestType", ""), data, rid)
+            else:
+                self._mute_requests.pop(rid, None)
 
     def _refresh_inputs(self) -> None:
         for name in self.watch_inputs:

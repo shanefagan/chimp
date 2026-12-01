@@ -223,6 +223,16 @@ class OverlayModel(QObject):
         if self._shown:
             self._refresh()
 
+    def config_changed(self) -> None:
+        """Apply updated overlay settings (position, enable/disable) immediately."""
+        if self._shown and not self.enabled():
+            self._hide.stop()
+            self._shown = False
+        if self._shown:
+            self._refresh()
+        else:
+            self.changed.emit()
+
     def _refresh(self) -> None:
         if not self._source:
             return

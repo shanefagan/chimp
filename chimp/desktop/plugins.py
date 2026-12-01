@@ -89,7 +89,11 @@ def _files(folder: Path) -> list[tuple[str, Path]]:
 
 
 def _colour(v) -> tuple[int, int, int] | None:
-    if isinstance(v, (list, tuple)) and len(v) == 3 and all(isinstance(c, int) and 0 <= c <= 255 for c in v):
+    if (
+        isinstance(v, (list, tuple))
+        and len(v) == 3
+        and all(isinstance(c, int) and not isinstance(c, bool) and 0 <= c <= 255 for c in v)
+    ):
         return (v[0], v[1], v[2])
     return None
 
@@ -203,6 +207,7 @@ def _module(plugin: Plugin) -> ModuleType | None:
         sys.modules[spec.name] = module
         spec.loader.exec_module(module)
     except Exception:  # noqa: BLE001 - a broken plugin mustn't take Chimp down
+        sys.modules.pop(f"chimp_plugin_{plugin.name}", None)
         plugin.failed = True
         _warn(f"{plugin.name} failed to load:\n{traceback.format_exc().rstrip()}")
         return None

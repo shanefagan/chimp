@@ -179,7 +179,12 @@ class DesktopBridge(QObject):
         self._tick()
 
     def shutdown(self) -> None:
-        self._save_timer.stop()
+        if self._save_timer.isActive():
+            self._save_timer.stop()
+            self._save()
+        if self._preview is not None:
+            self._preview.shutdown()
+            self._preview = None
         self.hub.stop()
 
     # --- common properties -----------------------------------------------------------
@@ -314,6 +319,10 @@ class DesktopBridge(QObject):
     def overlayOverGames(self) -> bool:
         return self.cfg.overlay_over_games
 
+    @Property(bool, notify=revisionChanged)
+    def overlayExcludeFromCapture(self) -> bool:
+        return self.cfg.overlay_exclude_from_capture
+
     @Slot(bool)
     def setOverlay(self, on: bool) -> None:
         self.cfg.overlay = on
@@ -328,6 +337,11 @@ class DesktopBridge(QObject):
     @Slot(bool)
     def setOverlayOverGames(self, on: bool) -> None:
         self.cfg.overlay_over_games = on
+        self._changed()
+
+    @Slot(bool)
+    def setOverlayExcludeFromCapture(self, on: bool) -> None:
+        self.cfg.overlay_exclude_from_capture = on
         self._changed()
 
     @Slot(bool)

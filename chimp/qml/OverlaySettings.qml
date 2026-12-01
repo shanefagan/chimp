@@ -9,7 +9,7 @@ GridLayout {
     id: settings
     property bool vertical: false
 
-    columns: vertical ? 1 : 3
+    columns: vertical ? 1 : 4
     columnSpacing: Kirigami.Units.largeSpacing
     rowSpacing: Kirigami.Units.smallSpacing
 
@@ -42,5 +42,14 @@ GridLayout {
         text: "Over fullscreen games"
         checked: desktop.overlayOverGames
         onToggled: desktop.setOverlayOverGames(checked)
+    }
+    QQC2.CheckBox {
+        Layout.leftMargin: settings.vertical ? Kirigami.Units.gridUnit * 2 : 0
+        enabled: desktop.overlay
+        text: "Hide from screen recordings"
+        checked: desktop.overlayExcludeFromCapture
+        onToggled: desktop.setOverlayExcludeFromCapture(checked)
+        QQC2.ToolTip.visible: hovered
+        QQC2.ToolTip.text: "Keep the overlay out of OBS Studio recordings, screen shares and screenshots (Plasma 6.6+)."
     }
 }

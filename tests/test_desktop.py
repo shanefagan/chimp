@@ -153,3 +153,76 @@ def test_what_each_lpd8_program_is_for(tmp_path, monkeypatch):
         and ctl.program_use(3) == "Chimp Loop FX: roll and glitches"
     )
     assert ctl.program_use(2) == "Chimp Loop A: sounds 1–8"
+
+
+def test_overlay_exclude_from_capture_default_and_kwin_script(tmp_path):
+    from chimp.desktop.focus import _kwin_script
+
+    cfg = DesktopConfig()
+    assert cfg.overlay_exclude_from_capture is True
+    path = tmp_path / "desktop.json"
+    cfg.overlay_exclude_from_capture = False
+    cfg.save(path)
+    assert DesktopConfig.load(path).overlay_exclude_from_capture is False
+
+    on_js = _kwin_script(4242, True)
+    assert "const CHIMP_PID = 4242;" in on_js
+    assert "const EXCLUDE_OVERLAY = true;" in on_js
+    assert "w.excludeFromCapture = EXCLUDE_OVERLAY;" in on_js
+    assert "const EXCLUDE_OVERLAY = false;" in _kwin_script(4242, False)
+
+
+def test_knobs_reject_unknown_plugin_shaped_actions(tmp_path):
+    path = tmp_path / "desktop.json"
+    path.write_text(
+        json.dumps(
+            {
+                "programs": {
+                    "1": {
+                        "knobs": [{"type": "custom_plugin_action", "target": ""}],
+                        "pads": [{"type": "custom_plugin_action", "target": ""}],
+                    }
+                }
+            }
+        )
+    )
+    cfg = DesktopConfig.load(path)
+    assert cfg.actions(1).knobs[0].type == "none"
+    assert cfg.actions(1).pads[0].type == "custom_plugin_action"
+
+
+def test_obs_disconnect_clears_state_and_failed_mute_request_cleaned_up():
+    from chimp.desktop.obs import ObsClient
+
+    obs = ObsClient()
+    obs._identified = True
+    obs.recording = True
+    obs.streaming = True
+    obs.scene = "Gaming"
+    obs.muted["Mic/Aux"] = True
+    obs._mute_requests["GetInputMute:1"] = "Mic/Aux"
+
+    # Failed GetInputMute response removes the pending request entry
+    obs._on_message(
+        json.dumps(
+            {
+                "op": 7,
+                "d": {
+                    "requestType": "GetInputMute",
+                    "requestId": "GetInputMute:1",
+                    "requestStatus": {"result": False, "code": 600},
+                },
+            }
+        )
+    )
+    assert obs._mute_requests == {}
+
+    # Disconnect clears all cached OBS state and emits stateChanged
+    obs._mute_requests["GetInputMute:2"] = "Desktop"
+    events = []
+    obs.stateChanged.connect(lambda: events.append("state"))
+    obs.connectedChanged.connect(lambda ok: events.append(("conn", ok)))
+    obs._on_disconnected()
+    assert not obs.recording and not obs.streaming and obs.scene == "" and obs.muted == {}
+    assert obs._mute_requests == {}
+    assert events == [("conn", False), "state"]

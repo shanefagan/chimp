@@ -115,31 +115,38 @@ class Lpd8Device(QObject):
             self._close()
 
     def _open(self) -> None:
+        midi_in = midi_out = None
         try:
             midi_in = rtmidi.MidiIn(rtmidi.API_LINUX_ALSA, name=self._client_name, queue_size_limit=4096)
             midi_out = rtmidi.MidiOut(rtmidi.API_LINUX_ALSA, name=self._client_name)
             in_idx = self._find(midi_in.get_ports())
             out_idx = self._find(midi_out.get_ports())
             if in_idx is None or out_idx is None:
+                self._dispose_ports(midi_in, midi_out)
                 return
             midi_in.ignore_types(sysex=False, timing=True, active_sense=True)
             midi_in.open_port(in_idx, "from LPD8")
             midi_out.open_port(out_idx, "to LPD8")
             self._port_name = midi_out.get_ports()[out_idx].rsplit(" ", 1)[0]
         except (rtmidi.SystemError, rtmidi.InvalidPortError):
+            self._dispose_ports(midi_in, midi_out)
             return
         self._in, self._out = midi_in, midi_out
         self._reset_queue()
         self._drain_timer.start()
         self.connectionChanged.emit(True, self._port_name)
 
-    def _close(self) -> None:
-        self._drain_timer.stop()
-        for port in (self._in, self._out):
+    @staticmethod
+    def _dispose_ports(*ports) -> None:
+        for port in ports:
             if port is not None:
                 with contextlib.suppress(rtmidi.RtMidiError, RuntimeError):
                     port.close_port()
                     port.delete()
+
+    def _close(self) -> None:
+        self._drain_timer.stop()
+        self._dispose_ports(self._in, self._out)
         was_connected = self.connected
         self._in = self._out = None
         self._port_name = ""

@@ -305,7 +305,9 @@ box Program 4 has actions (master/mic/Brave/Discord volume, brightness, mutes, m
   never takes focus and lets clicks through) and fades out 2.5 s after you stop: the
   LPD8 laid out like the hardware, other devices as the current group's pads, with each
   control's action, live values and presses. It replaces Plasma's volume popups for
-  knobs. Settings: on/off, position, "over fullscreen games" (editor and tray menu).
+  knobs. Settings: on/off, position, "over fullscreen games", and "hide from screen
+  recordings" (on by default: sets KWin's `excludeFromCapture` on Plasma 6.6+ so OBS
+  Studio recordings, screen shares and screenshots never capture the overlay).
 - The service puts an LPD8 icon in the system tray: full colour while it's controlling the
   desktop, greyed out otherwise. Hover for the program and last action, click to open the
   editor, right-click to pause/resume or quit until next login.
