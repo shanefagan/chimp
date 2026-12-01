@@ -1,3 +1,10 @@
+chimp (0.10.1-1) unstable; urgency=medium
+
+  * Hide the overlay from OBS and screen recordings by default; OBS, editor
+    and service fixes
+
+ -- Shane Fagan <mail@shanefagan.com>  Tue, 01 Dec 2026 12:05:07 +0000
+
 chimp (0.10.0-1) unstable; urgency=medium
 
   * A soundboard: pads that play sound clips, each with its own mode,

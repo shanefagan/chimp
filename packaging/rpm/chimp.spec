@@ -17,7 +17,7 @@
 %global __requires_exclude ^python3(\\.[0-9]+)?dist\\(python-rtmidi\\)
 
 Name:           chimp
-Version:        0.10.0
+Version:        0.10.1
 Release:        1%{?dist}
 Summary:        MIDI controllers as a KDE Plasma control deck
 
@@ -141,6 +141,9 @@ export PYTHONPATH=%{buildroot}%{python3_sitelib}:%{buildroot}%{privdir}
 %{_mandir}/man1/chimp-loop.1*
 
 %changelog
+* Tue Dec 01 2026 Shane Fagan <mail@shanefagan.com> - 0.10.1-1
+- Hide the overlay from OBS and screen recordings by default; OBS, editor and service fixes
+
 * Wed Nov 11 2026 Shane Fagan <mail@shanefagan.com> - 0.10.0-1
 - A soundboard: pads that play sound clips, each with its own mode, output and volume
 
