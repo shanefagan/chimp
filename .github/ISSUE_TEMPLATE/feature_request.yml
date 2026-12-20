@@ -1,0 +1,40 @@
+name: Feature Request
+description: Suggest a new controller, action, Chimp Loop feature, or UX improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - LPD8 mk2 Editor (GUI / QML)
+        - Desktop Control Service (chimpd)
+        - Controller Definitions (YAML)
+        - Chimp Loop (Audio / Mixer / Kits)
+        - Audio / PipeWire / OBS / Overlay
+        - Packaging / Installer
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What workflow or controller setup are you trying to support?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How would you like Chimp to handle this?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any workarounds or alternative designs you considered.

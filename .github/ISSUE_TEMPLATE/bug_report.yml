@@ -1,0 +1,64 @@
+name: Bug Report
+description: Report a bug, crash, or controller/desktop control issue in Chimp
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - LPD8 mk2 Editor (GUI / QML)
+        - Desktop Control Service (chimpd)
+        - Controller Definitions (YAML)
+        - Chimp Loop (Audio / Mixer / Kits)
+        - Audio / PipeWire / OBS / Overlay
+        - Packaging / Installer
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Chimp / start chimpd
+        2. Connect ...
+        3. Trigger ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Chimp version, distro, Plasma/Qt version, and MIDI controller model.
+      placeholder: |
+        - Chimp version: (e.g. 0.10.2)
+        - Distro & kernel: (e.g. CachyOS / Arch, Linux 6.x)
+        - Desktop / Display: (e.g. KDE Plasma Wayland)
+        - MIDI controller(s): (e.g. Akai LPD8 mk2)
+        - python-pulsectl / bpfrag installed: (yes/no)
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error output
+      description: Relevant terminal output or `journalctl --user -u chimp.service` logs.
+      render: shell
