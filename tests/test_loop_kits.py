@@ -222,3 +222,27 @@ def test_a_zip_imports_flat_and_only_wavs(tmp_path, kits_dir):
     (tmp_path / "junk.chimpkit").write_bytes(b"nope")
     with pytest.raises(ValueError):
         kits.import_kit(tmp_path / "junk.chimpkit")
+
+
+def test_manifest_rejects_booleans_and_zip_checks_real_size(tmp_path, monkeypatch):
+    folder = tmp_path / "bools"
+    folder.mkdir()
+    pcm16(folder / "kick.wav")
+    (folder / "kit.yaml").write_text("format: chimp-kit\nversion: true\npads: []\n")
+    with pytest.raises(ValueError):
+        kits.pads(folder)
+
+    (folder / "kit.yaml").write_text(
+        "format: chimp-kit\nversion: 1\npads:\n"
+        "  - {pad: true, file: kick.wav}\n"
+        "  - {pad: 1, file: kick.wav, note: true}\n"
+    )
+    entries = kits.pads(folder)
+    assert entries[0] is not None and entries[0].note == kits.SLOTS[0][2]
+
+    # Actual decompressed size limit is enforced even if a crafted entry is small in header terms
+    monkeypatch.setattr(kits, "MAX_PACKAGE_BYTES", 200)
+    with zipfile.ZipFile(tmp_path / "big.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(folder / "kick.wav", "kick.wav")
+    with pytest.raises(ValueError, match="too big"):
+        kits.import_kit(tmp_path / "big.zip")

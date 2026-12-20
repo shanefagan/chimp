@@ -142,6 +142,8 @@ class FocusTracker(QObject):
             ],
             timeout=2.0,
         )
+        with contextlib.suppress(OSError):
+            SCRIPT_PATH.unlink()
         QDBusConnection.sessionBus().unregisterService(BUS_NAME)
 
     @property

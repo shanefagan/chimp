@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
 import re
+import secrets
 import struct
 import wave
 from pathlib import Path
@@ -52,12 +55,21 @@ def from_dict(e: Engine, d: dict) -> None:
         e.apply_sound_settings(d["sound"])
 
 
+def _write_json_atomic(path: Path, data: dict) -> None:
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp")
+    try:
+        tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
+        tmp.replace(path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+        raise
+
+
 def save(e: Engine, kit_name: str, name: str) -> Path:
     LOOPS_DIR.mkdir(parents=True, exist_ok=True)
     path = LOOPS_DIR / f"{safe_name(name)}.json"
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(to_dict(e, kit_name), indent=1))
-    tmp.replace(path)
+    _write_json_atomic(path, to_dict(e, kit_name))
     return path
 
 
@@ -84,9 +96,7 @@ SOUNDS_DIR = DATA_DIR / "sounds"
 def save_sound(e: Engine, kit_name: str, name: str) -> Path:
     SOUNDS_DIR.mkdir(parents=True, exist_ok=True)
     path = SOUNDS_DIR / f"{safe_name(name)}.json"
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"version": 1, "kit": kit_name, "sound": e.sound_settings()}, indent=1))
-    tmp.replace(path)
+    _write_json_atomic(path, {"version": 1, "kit": kit_name, "sound": e.sound_settings()})
     return path
 
 

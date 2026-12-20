@@ -11,6 +11,8 @@ never changed, it's copied first.
 from __future__ import annotations
 
 import contextlib
+import os
+import secrets
 import shutil
 import tempfile
 import wave
@@ -245,20 +247,24 @@ def _by_name(folder: Path) -> list[Pad | None]:
     return out
 
 
+def _is_int(v: object) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
 def _parse_manifest(d: object, folder: Path) -> list[Pad | None]:
     if not isinstance(d, dict) or d.get("format") != FORMAT:
         raise ValueError(f"{MANIFEST} isn't a Chimp kit")
-    if not isinstance(d.get("version"), int) or d["version"] > VERSION:
+    if not _is_int(d.get("version")) or d["version"] > VERSION:
         raise ValueError(f"{MANIFEST} is from a newer Chimp (version {d.get('version')})")
     out: list[Pad | None] = [None] * NUM_SOUNDS
     for e in d.get("pads") or []:
         if not isinstance(e, dict):
             continue
         i, name = e.get("pad"), _safe_file(e.get("file"))
-        if not isinstance(i, int) or not 1 <= i <= NUM_SOUNDS or name is None:
+        if not _is_int(i) or not 1 <= i <= NUM_SOUNDS or name is None:
             continue
         note = e.get("note")
-        note = note if isinstance(note, int) and 0 <= note <= 127 else SLOTS[i - 1][2]
+        note = note if _is_int(note) and 0 <= note <= 127 else SLOTS[i - 1][2]
         label = e.get("label") if isinstance(e.get("label"), str) and e["label"].strip() else _pretty(Path(name).stem)
         out[i - 1] = Pad(label.strip()[:40], folder / name, note)
     return out
@@ -292,9 +298,14 @@ def write_manifest(folder: Path, entries: list[Pad | None], name: str | None = N
             if p is not None
         ],
     }
-    tmp = folder / (MANIFEST + ".tmp")
-    tmp.write_text(_dump(d), encoding="utf-8")
-    tmp.replace(folder / MANIFEST)
+    tmp = folder / f".{MANIFEST}.{os.getpid()}.{secrets.token_hex(4)}.tmp"
+    try:
+        tmp.write_text(_dump(d), encoding="utf-8")
+        tmp.replace(folder / MANIFEST)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+        raise
 
 
 def load_kit(folder: Path, rate: int) -> Kit:
@@ -386,6 +397,23 @@ def _import_folder(src: Path, name: str | None) -> str:
     return kit
 
 
+MAX_PACKAGE_BYTES = 2 << 30
+MAX_MANIFEST_BYTES = 1 << 20
+
+
+def _read_zip_bounded(z: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int, label: str) -> bytes:
+    """Read a zip entry while counting actual decompressed bytes (headers can lie)."""
+    chunks: list[bytes] = []
+    size = 0
+    with z.open(info) as f:
+        while chunk := f.read(65536):
+            size += len(chunk)
+            if size > limit:
+                raise ValueError(f"{label} is too big to be a drum kit")
+            chunks.append(chunk)
+    return b"".join(chunks)
+
+
 def _import_package(src: Path, name: str | None) -> str:
     """A .chimpkit (or a .zip of WAVs): only kit.yaml and WAVs come out, flattened."""
     try:
@@ -400,18 +428,34 @@ def _import_package(src: Path, name: str | None) -> str:
             if info.is_dir():
                 continue
             base = Path(info.filename.replace("\\", "/")).name
-            total += info.file_size
-            if total > 2 << 30:
+            remaining = MAX_PACKAGE_BYTES - total
+            if remaining <= 0:
                 raise ValueError(f"{src.name} is too big to be a drum kit")
             if base == MANIFEST and manifest is None:
-                manifest = z.read(info)
+                manifest = _read_zip_bounded(z, info, min(MAX_MANIFEST_BYTES, remaining), src.name)
+                total += len(manifest)
             elif _safe_file(base) and not (out / base).exists():
-                (out / base).write_bytes(z.read(info))
+                target = out / base
+                size = 0
+                try:
+                    with z.open(info) as zf, target.open("wb") as wf:
+                        while chunk := zf.read(65536):
+                            size += len(chunk)
+                            total += len(chunk)
+                            if total > MAX_PACKAGE_BYTES:
+                                raise ValueError(f"{src.name} is too big to be a drum kit")
+                            wf.write(chunk)
+                except BaseException:
+                    with contextlib.suppress(OSError):
+                        target.unlink()
+                    raise
         title = name
         if manifest is not None:
             (out / MANIFEST).write_bytes(manifest)
             with contextlib.suppress(yaml.YAMLError, AttributeError):
-                title = title or yaml.safe_load(manifest).get("name")
+                parsed = yaml.safe_load(manifest)
+                if isinstance(parsed, dict):
+                    title = title or parsed.get("name")
         return _import_folder(out, title if isinstance(title, str) and title.strip() else src.stem)
 
 
