@@ -141,35 +141,35 @@ export PYTHONPATH=%{buildroot}%{python3_sitelib}:%{buildroot}%{privdir}
 %{_mandir}/man1/chimp-loop.1*
 
 %changelog
-* Sun Dec 20 2026 Shane Fagan <mail@shanefagan.com> - 0.10.2-1
+* Sun Dec 20 2026 Shane Fagan <shane@performativenonsense.com> - 0.10.2-1
 - Harden drum kit import, atomic loop/kit saves and focus script cleanup
 
-* Tue Dec 01 2026 Shane Fagan <mail@shanefagan.com> - 0.10.1-1
+* Tue Dec 01 2026 Shane Fagan <shane@performativenonsense.com> - 0.10.1-1
 - Hide the overlay from OBS and screen recordings by default; OBS, editor and service fixes
 
-* Wed Nov 11 2026 Shane Fagan <mail@shanefagan.com> - 0.10.0-1
+* Wed Nov 11 2026 Shane Fagan <shane@performativenonsense.com> - 0.10.0-1
 - A soundboard: pads that play sound clips, each with its own mode, output and volume
 
-* Wed Nov 11 2026 Shane Fagan <mail@shanefagan.com> - 0.9.0-1
+* Wed Nov 11 2026 Shane Fagan <shane@performativenonsense.com> - 0.9.0-1
 - Controllers Chimp knows, set up in one click; Chimp Loop takes the shape of your controller
 
-* Mon Nov 09 2026 Shane Fagan <mail@shanefagan.com> - 0.8.0-1
+* Mon Nov 09 2026 Shane Fagan <shane@performativenonsense.com> - 0.8.0-1
 - Markers; plugins for your own pad actions; pads and buttons have a release
 
-* Mon Nov 09 2026 Shane Fagan <mail@shanefagan.com> - 0.7.2-1
+* Mon Nov 09 2026 Shane Fagan <shane@performativenonsense.com> - 0.7.2-1
 - Game volume works for Proton games that play straight to PipeWire; desktop.json is owner-only (0.7.1 didn't build: lint)
 
-* Mon Nov 09 2026 Shane Fagan <mail@shanefagan.com> - 0.7.1-1
+* Mon Nov 09 2026 Shane Fagan <shane@performativenonsense.com> - 0.7.1-1
 - Game volume works for Proton games that play straight to PipeWire; desktop.json is owner-only
 
-* Tue Nov 03 2026 Shane Fagan <mail@shanefagan.com> - 0.7.0-1
+* Tue Nov 03 2026 Shane Fagan <shane@performativenonsense.com> - 0.7.0-1
 - Chimp Loop, a drum machine and looper for any MIDI controller; overlay text readable on any pad colour
 
-* Mon Nov 02 2026 Shane Fagan <mail@shanefagan.com> - 0.6.1-1
+* Mon Nov 02 2026 Shane Fagan <shane@performativenonsense.com> - 0.6.1-1
 - CI fixes; Chimp no longer fails to start when pulsectl is installed without libpulse
 
-* Mon Nov 02 2026 Shane Fagan <mail@shanefagan.com> - 0.6.0-1
+* Mon Nov 02 2026 Shane Fagan <shane@performativenonsense.com> - 0.6.0-1
 - Debian and Fedora packages; device hotplug, 14-bit learn and game-volume fixes
 
-* Mon Nov 02 2026 Shane Fagan <mail@shanefagan.com> - 0.5.1-1
+* Mon Nov 02 2026 Shane Fagan <shane@performativenonsense.com> - 0.5.1-1
 - Initial package
