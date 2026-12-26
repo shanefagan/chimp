@@ -5,8 +5,9 @@
 #
 #   packaging/bump-version.sh 0.6.0 "Debian and Fedora packages"
 #   git commit -am "Release 0.6.0"
-#   git tag -a v0.6.0                # its message becomes the release notes
-#   git push origin main v0.6.0      # CI builds the packages and the release
+#   git tag -s v0.6.0                # its message becomes the release notes
+#   git push origin main v0.6.0      # CI builds the packages and a draft
+#   just sign v0.6.0                 # signs what CI built, and publishes it
 #
 # Updates pyproject.toml, the PKGBUILD, the RPM spec (Version, Release,
 # %changelog), the Debian changelog and the man page headers. A unit test
@@ -54,5 +55,6 @@ for page in packaging/man/chimp.1 packaging/man/chimpd.1 packaging/man/chimp-loo
 done
 
 echo "chimp $old -> $new. Next:"
-echo "  git commit -am \"Release $new\" && git tag -a v$new   # message = release notes"
+echo "  git commit -am \"Release $new\" && git tag -s v$new   # message = release notes"
 echo "  git push origin main v$new"
+echo "  just sign v$new   # waits for CI, signs what it built, publishes it"

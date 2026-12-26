@@ -22,6 +22,7 @@ just dev            # uv venv on top of system PySide6/Kirigami/python-rtmidi + 
 just fmt            # ruff check --fix . && ruff format .
 just check          # lint (ruff check + format --check), security (bandit), test (QT_QPA_PLATFORM=offscreen pytest), check-install
 just bump <ver> "<note>"  # update pyproject.toml, packaging metadata, and man pages in sync
+just sign v<ver>    # sign and publish a release that CI drafted: the maintainer's key, so only if he asks
 just clean          # remove build output
 ```
 

@@ -23,8 +23,9 @@ user. Re-run it after updates. The package installs:
 ## Debian, Ubuntu and Fedora
 
 Every push builds a `.deb` (Debian 13+, Ubuntu 25.04+: the first with PySide6 6.8 and
-Plasma 6) and an `.rpm` (current Fedora), and every `vX.Y.Z` tag publishes them, with the
-Arch package, as a GitHub release.
+Plasma 6) and an `.rpm` (current Fedora). Each release has them, with the Arch package, and
+from the first one after 0.10.2 on a signature for each file (`gpg --verify FILE.sig`, with
+[this key](https://github.com/shanefagan.gpg)).
 
     sudo apt install ./chimp_*.deb      # or: sudo dnf install ./chimp-*.rpm
     systemctl --user enable --now chimp.service
@@ -44,7 +45,8 @@ switch does it for you, or run the `systemctl` line above.
     just live     # hardware/desktop checks (LPD8 plugged in, Plasma session)
     just arch     # build the Arch package only
     just deb / just rpm      # Debian / Fedora packages (in a container of that distro)
-    just bump 0.6.0 "note"   # set the version everywhere; then commit, tag v0.6.0, push
+    just bump 0.6.0 "note"   # set the version everywhere; then commit, git tag -s v0.6.0, push
+    just sign v0.6.0         # sign what CI built for the tag, and publish the release
 
 CI (`.github/workflows/ci.yml`) runs the same recipes: `check` on Debian 13, `deb`,
 `deb-lint` and `deb-smoke` in Debian, `rpm`, `rpm-lint` and `rpm-smoke` in Fedora, `arch`

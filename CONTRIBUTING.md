@@ -33,6 +33,8 @@ Versions are updated across `pyproject.toml`, packaging files, and man pages wit
 just bump <version> "<summary>"
 ```
 
+The maintainer then commits, tags (`git tag -s v<version>`, whose message becomes the release notes) and pushes both. CI builds the packages, records which commit they were built from, and leaves a draft of the release. `just sign v<version>` finishes it on the maintainer's computer: it runs [tagalong](https://github.com/shanefagan/tagalong), which checks each file in the draft against that record and the tag, signs it, and publishes the release after asking. The key stays out of every workflow, where whoever got into the GitHub account could use it.
+
 ## License
 
 By contributing, you agree that your contributions are licensed under the **MIT License**.
