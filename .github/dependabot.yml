@@ -4,6 +4,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      small:
+        update-types: [minor, patch]
     # The packages build against the distributions' own copies of these, so their
     # floors follow the oldest distro we package for (Debian 13), not PyPI:
     # hatchling 1.27, python-rtmidi 1.5.8, numpy 2.2. The dev tools (ruff, bandit, pytest)
@@ -17,3 +20,6 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      small:
+        update-types: [minor, patch]
