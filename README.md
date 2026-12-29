@@ -46,8 +46,8 @@ switch does it for you, or run the `systemctl` line above.
     just live     # hardware/desktop checks (LPD8 plugged in, Plasma session)
     just arch     # build the Arch package only
     just deb / just rpm      # Debian / Fedora packages (in a container of that distro)
-    just bump 0.6.0 "note"   # set the version everywhere; then commit, git tag -s v0.6.0, push
-    just sign v0.6.0         # sign what CI built for the tag, and publish the release
+    just bump 0.6.0 "note"   # set the version everywhere; then commit and push
+    just release v0.6.0      # wait for CI, tag it, sign what CI built, and publish the release
 
 CI (`.github/workflows/ci.yml`) runs the same recipes: `check` on Debian 13, `deb`,
 `deb-lint` and `deb-smoke` in Debian, `rpm`, `rpm-lint` and `rpm-smoke` in Fedora, `arch`
