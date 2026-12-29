@@ -146,9 +146,9 @@ bump new *note:
 check-tag tag:
     @test "{{ tag }}" = "v{{ version }}" || { echo "tag {{ tag }}, but pyproject.toml says {{ version }}: run 'just bump'"; exit 1; }
 
-# The last step of a release: sign what CI built for a tag, and publish it (needs tagalong, and gh signed in)
+# The last step of a release: sign what CI built for a tag, and publish it (needs tagalong 0.7.1, and gh signed in)
 sign tag *more:
-    tagalong sign https://github.com/shanefagan/chimp {{ tag }} {{ more }}
+    tagalong sign https://github.com/shanefagan/chimp {{ tag }} --install-notes {{ more }}
 
 # Remove build output
 clean:

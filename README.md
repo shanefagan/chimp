@@ -24,8 +24,9 @@ user. Re-run it after updates. The package installs:
 
 Every push builds a `.deb` (Debian 13+, Ubuntu 25.04+: the first with PySide6 6.8 and
 Plasma 6) and an `.rpm` (current Fedora). Each release has them, with the Arch package, and
-from the first one after 0.10.2 on a signature for each file (`gpg --verify FILE.sig`, with
-[this key](https://github.com/shanefagan.gpg)).
+from the first one after 0.10.2 on `SHA256SUMS.asc`: their checksums, signed with
+[this key](https://github.com/shanefagan.gpg). `gpg --verify SHA256SUMS.asc` checks the
+signature, and `sha256sum -c --ignore-missing SHA256SUMS.asc` the package.
 
     sudo apt install ./chimp_*.deb      # or: sudo dnf install ./chimp-*.rpm
     systemctl --user enable --now chimp.service
